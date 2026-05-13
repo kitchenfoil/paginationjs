@@ -1,7 +1,7 @@
 {
-  "name": "paginationjs",
-  "version": "2.6.0",
-  "description": "A jQuery plugin to provide simple yet fully customisable pagination",
+  "name": "@kitchenfoil/paginationjs",
+  "version": "3.0.0",
+  "description": "A customized fork of paginationjs with locatorOptions support.",
   "main": "dist/pagination.min.js",
   "directories": {
     "test": "test"
@@ -13,7 +13,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/superRaytin/paginationjs"
+    "url": "https://github.com/kitchenfoil/paginationjs"
   },
   "keywords": [
     "paginationjs",
@@ -26,11 +26,15 @@
     "dist"
   ],
   "author": "superRaytin",
+  "contributors": [
+    "superRaytin",
+    "kitchenfoil"
+  ],
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/superRaytin/paginationjs/issues"
+    "url": "https://github.com/kitchenfoil/paginationjs/issues"
   },
-  "homepage": "http://pagination.js.org",
+  "homepage": "https://github.com/kitchenfoil/paginationjs",
   "devDependencies": {
     "grunt": "~0.4.5",
     "grunt-contrib-uglify": "~5.2.2",

@@ -1,25 +1,51 @@
+// noinspection JSUnresolvedReference
+
 /*
- * pagination.js 2.6.0
- * A jQuery plugin to provide simple yet fully customisable pagination.
- * https://github.com/superRaytin/paginationjs
+ * pagination.js 3.0.0
+ * A jQuery plugin to provide simple yet fully customizable pagination.
+ * Forked from https://github.com/superRaytin/paginationjs
+ * Custom version: https://github.com/kitchenfoil/paginationjs
  *
  * Homepage: http://pagination.js.org
  *
  * Copyright 2014-2100, superRaytin
+ * Modified 2026, kitchenfoil
  * Released under the MIT license.
  */
 
+// noinspection ThisExpressionReferencesGlobalObjectJS
 (function(global, $) {
 
   if (typeof $ === 'undefined') {
     throwError('Pagination requires jQuery.');
   }
 
-  var pluginName = 'pagination';
+  const pluginName = 'pagination';
 
-  var pluginHookMethod = 'addHook';
+  const pluginHookMethod = 'addHook';
 
-  var eventPrefix = '__pagination-';
+  const eventPrefix = '__pagination-';
+
+  const Check = {
+    isObject(obj) {
+      return Object.prototype.toString.call(obj) === '[object Object]';
+    },
+    isArray(arr) {
+      return Array.isArray(arr);
+    },
+    isString(str) {
+      return typeof str === 'string';
+    },
+    isFunction(fn) {
+      return typeof fn === 'function';
+    },
+    isNumeric(num) {
+      return !Number.isNaN(parseFloat(num)) && Number.isFinite(Number(num));
+    },
+    isDefined(defined) {
+      return typeof defined !== 'undefined';
+    }
+  };
 
   if ($.fn.pagination) {
     throwError('plugin conflicted, the name "pagination" has been taken by another jQuery plugin.');
@@ -27,18 +53,19 @@
 
   $.fn[pluginName] = function(options) {
 
-    if (typeof options === 'undefined') {
+    if (!Check.isDefined(options)) {
       return this;
     }
 
-    var container = $(this);
+    const container = $(this);
 
-    var attributes = $.extend({}, $.fn[pluginName].defaults, options);
+    const attributes = $.extend({}, $.fn[pluginName].defaults, options);
 
-    var pagination = {
+    const pagination = {
 
-      initialize: function() {
-        var self = this;
+      initialize() {
+
+        const self = this;
 
         // Cache data for current instance
         if (!container.data('pagination')) {
@@ -56,27 +83,27 @@
         self.disabled = !!attributes.disabled;
 
         // Model will be passed to the callback function
-        var model = self.model = {
+        const model = self.model = {
           pageRange: attributes.pageRange,
           pageSize: attributes.pageSize
         };
 
         // Parse dataSource to find available paging data
-        self.parseDataSource(attributes.dataSource, function(dataSource) {
+        self.parseDataSource(attributes.dataSource, (dataSource) => {
 
           // Asynchronous mode
-          self.isAsync = Helpers.isString(dataSource);
-          if (Helpers.isArray(dataSource)) {
+          self.isAsync = Check.isString(dataSource);
+          if (Check.isArray(dataSource)) {
             model.totalNumber = attributes.totalNumber = dataSource.length;
           }
 
           // Asynchronous mode and a 'totalNumberLocator' has been specified
           self.isDynamicTotalNumber = self.isAsync && attributes.totalNumberLocator;
 
-          var el = self.render(true);
+          const el = self.render(true);
 
           // Add extra className to the pagination element
-            if (attributes.className) {
+          if (attributes.className) {
             el.addClass(attributes.className);
           }
 
@@ -96,20 +123,20 @@
         });
       },
 
-      render: function(isBoot) {
-        var self = this;
-        var model = self.model;
-        var el = model.el || $('<div class="paginationjs"></div>');
-        var isForced = isBoot !== true;
+      render(isBoot) {
+        const self = this;
+        const model = self.model;
+        const el = model.el || $('<div class="paginationjs"></div>');
+        const isForced = isBoot !== true;
 
         self.callHook('beforeRender', isForced);
 
-        var currentPage = model.pageNumber || attributes.pageNumber;
-        var pageRange = attributes.pageRange || 0;
-        var totalPage = self.getTotalPage();
+        const currentPage = Number(model.pageNumber) || Number(attributes.pageNumber);
+        const pageRange = Number(attributes.pageRange) || 0;
+        const totalPage = self.getTotalPage();
 
-        var rangeStart = currentPage - pageRange;
-        var rangeEnd = currentPage + pageRange;
+        let rangeStart = currentPage - pageRange;
+        let rangeEnd = currentPage + pageRange;
 
         if (rangeEnd > totalPage) {
           rangeEnd = totalPage;
@@ -139,33 +166,32 @@
         return el;
       },
 
-      getPageLinkTag: function(index) {
-        var pageLink = attributes.pageLink;
+      getPageLinkTag(index) {
+        const pageLink = attributes.pageLink;
         return pageLink ? `<a href="${pageLink}">${index}</a>` : `<a>${index}</a>`;
       },
 
       // Generate HTML for page numbers
-      generatePageNumbersHTML: function(args) {
-        var self = this;
-        var currentPage = args.currentPage;
-        var totalPage = self.getTotalPage();
-        var getPageLinkTag = self.getPageLinkTag;
-        var rangeStart = args.rangeStart;
-        var rangeEnd = args.rangeEnd;
-        var html = '';
-        var i;
+      generatePageNumbersHTML(args) {
+        const self = this;
+        const currentPage = Number(args.currentPage);
+        const totalPage = self.getTotalPage();
+        const getPageLinkTag = self.getPageLinkTag.bind(this);
+        const rangeStart = Number(args.rangeStart);
+        const rangeEnd = Number(args.rangeEnd);
+        let html = '';
+        let i;
 
-        var ellipsisText = attributes.ellipsisText;
-
-        var classPrefix = attributes.classPrefix;
-        var pageClassName = attributes.pageClassName || '';
-        var activeClassName = attributes.activeClassName || '';
-        var disableClassName = attributes.disableClassName || '';
+        const ellipsisText = attributes.ellipsisText;
+        const classPrefix = attributes.classPrefix;
+        const pageClassName = attributes.pageClassName || '';
+        const activeClassName = attributes.activeClassName || '';
+        const disableClassName = attributes.disableClassName || '';
 
         // Display all page numbers if page range disabled
         if (attributes.pageRange === null) {
           for (i = 1; i <= totalPage; i++) {
-            if (i == currentPage) {
+            if (i === currentPage) {
               html += `<li class="${classPrefix}-page J-paginationjs-page ${pageClassName} ${activeClassName}" data-num="${i}"><a>${i}</a></li>`;
             } else {
               html += `<li class="${classPrefix}-page J-paginationjs-page ${pageClassName}" data-num="${i}">${getPageLinkTag(i)}</li>`;
@@ -176,7 +202,7 @@
 
         if (rangeStart <= 3) {
           for (i = 1; i < rangeStart; i++) {
-            if (i == currentPage) {
+            if (i === currentPage) {
               html += `<li class="${classPrefix}-page J-paginationjs-page ${pageClassName} ${activeClassName}" data-num="${i}"><a>${i}</a></li>`;
             } else {
               html += `<li class="${classPrefix}-page J-paginationjs-page ${pageClassName}" data-num="${i}">${getPageLinkTag(i)}</li>`;
@@ -190,7 +216,7 @@
         }
 
         for (i = rangeStart; i <= rangeEnd; i++) {
-          if (i == currentPage) {
+          if (i === currentPage) {
             html += `<li class="${classPrefix}-page J-paginationjs-page ${pageClassName} ${activeClassName}" data-num="${i}"><a>${i}</a></li>`;
           } else {
             html += `<li class="${classPrefix}-page J-paginationjs-page ${pageClassName}" data-num="${i}">${getPageLinkTag(i)}</li>`;
@@ -213,50 +239,44 @@
       },
 
       // Generate HTML content
-      generateHTML: function(args) {
-        var self = this;
-        var currentPage = args.currentPage;
-        var totalPage = self.getTotalPage();
-        var getPageLinkTag = self.getPageLinkTag;
+      generateHTML(args) {
+        const self = this;
+        const currentPage = Number(args.currentPage);
+        const totalPage = self.getTotalPage();
+        const getPageLinkTag = self.getPageLinkTag.bind(this);
+        const totalNumber = self.getTotalNumber();
+        const pageSize = Number(attributes.pageSize);
+        const showPrevious = attributes.showPrevious;
+        const showNext = attributes.showNext;
+        const showPageNumbers = attributes.showPageNumbers;
+        const showNavigator = attributes.showNavigator;
+        const showSizeChanger = attributes.showSizeChanger;
+        const sizeChangerOptions = attributes.sizeChangerOptions;
+        const showGoInput = attributes.showGoInput;
+        const showGoButton = attributes.showGoButton;
+        const prevText = attributes.prevText;
+        const nextText = attributes.nextText;
+        const goButtonText = attributes.goButtonText;
+        const classPrefix = attributes.classPrefix;
+        const disableClassName = attributes.disableClassName || '';
+        const ulClassName = attributes.ulClassName || '';
+        const prevClassName = attributes.prevClassName || '';
+        const nextClassName = attributes.nextClassName || '';
 
-        var totalNumber = self.getTotalNumber();
+        let html = '';
+        let sizeSelect = `<select class="J-paginationjs-size-select">`;
+        const goInput = '<input type="text" class="J-paginationjs-go-pagenumber">';
+        const goButton = `<input type="button" class="J-paginationjs-go-button" value="${goButtonText}">`;
+        let formattedString;
 
-        var pageSize = attributes.pageSize;
-        var showPrevious = attributes.showPrevious;
-        var showNext = attributes.showNext;
-        var showPageNumbers = attributes.showPageNumbers;
-        var showNavigator = attributes.showNavigator;
-        var showSizeChanger = attributes.showSizeChanger;
-        var sizeChangerOptions = attributes.sizeChangerOptions;
-        var showGoInput = attributes.showGoInput;
-        var showGoButton = attributes.showGoButton;
-
-        var prevText = attributes.prevText;
-        var nextText = attributes.nextText;
-        var goButtonText = attributes.goButtonText;
-
-        var classPrefix = attributes.classPrefix;
-        var disableClassName = attributes.disableClassName || '';
-        var ulClassName = attributes.ulClassName || '';
-        var prevClassName = attributes.prevClassName || '';
-        var nextClassName = attributes.nextClassName || '';
-
-        var html = '';
-        var sizeSelect = `<select class="J-paginationjs-size-select">`;
-        var goInput = '<input type="text" class="J-paginationjs-go-pagenumber">';
-        var goButton = `<input type="button" class="J-paginationjs-go-button" value="${goButtonText}">`;
-        var formattedString;
-
-        var formatSizeChanger = typeof attributes.formatSizeChanger === 'function' ? attributes.formatSizeChanger(currentPage, totalPage, totalNumber) : attributes.formatSizeChanger;
-        var formatNavigator = typeof attributes.formatNavigator === 'function' ? attributes.formatNavigator(currentPage, totalPage, totalNumber) : attributes.formatNavigator;
-        var formatGoInput = typeof attributes.formatGoInput === 'function' ? attributes.formatGoInput(goInput, currentPage, totalPage, totalNumber) : attributes.formatGoInput;
-        var formatGoButton = typeof attributes.formatGoButton === 'function' ? attributes.formatGoButton(goButton, currentPage, totalPage, totalNumber) : attributes.formatGoButton;
-
-        var autoHidePrevious = typeof attributes.autoHidePrevious === 'function' ? attributes.autoHidePrevious() : attributes.autoHidePrevious;
-        var autoHideNext = typeof attributes.autoHideNext === 'function' ? attributes.autoHideNext() : attributes.autoHideNext;
-
-        var header = typeof attributes.header === 'function' ? attributes.header(currentPage, totalPage, totalNumber) : attributes.header;
-        var footer = typeof attributes.footer === 'function' ? attributes.footer(currentPage, totalPage, totalNumber) : attributes.footer;
+        const formatSizeChanger = Check.isFunction(attributes.formatSizeChanger) ? attributes.formatSizeChanger(currentPage, totalPage, totalNumber) : attributes.formatSizeChanger;
+        const formatNavigator = Check.isFunction(attributes.formatNavigator) ? attributes.formatNavigator(currentPage, totalPage, totalNumber) : attributes.formatNavigator;
+        const formatGoInput = Check.isFunction(attributes.formatGoInput) ? attributes.formatGoInput(goInput, currentPage, totalPage, totalNumber) : attributes.formatGoInput;
+        const formatGoButton = Check.isFunction(attributes.formatGoButton) ? attributes.formatGoButton(goButton, currentPage, totalPage, totalNumber) : attributes.formatGoButton;
+        const autoHidePrevious = Check.isFunction(attributes.autoHidePrevious) ? attributes.autoHidePrevious() : attributes.autoHidePrevious;
+        const autoHideNext = Check.isFunction(attributes.autoHideNext) ? attributes.autoHideNext() : attributes.autoHideNext;
+        const header = Check.isFunction(attributes.header) ? attributes.header(currentPage, totalPage, totalNumber) : attributes.header;
+        const footer = Check.isFunction(attributes.footer) ? attributes.footer(currentPage, totalPage, totalNumber) : attributes.footer;
 
         // Prepend extra contents to the pagination buttons
         if (header) {
@@ -321,7 +341,7 @@
         }
 
         if (showSizeChanger) {
-          if (Helpers.isArray(sizeChangerOptions)) {
+          if (Check.isArray(sizeChangerOptions)) {
             if (sizeChangerOptions.indexOf(pageSize) === -1) {
               sizeChangerOptions.unshift(pageSize);
               sizeChangerOptions.sort((a, b) => a - b);
@@ -383,26 +403,25 @@
 
       // dataSource is a request URL and a 'totalNumberLocator' function specified
       // execute it to find out 'totalNumber' from the response
-      findTotalNumberFromRemoteResponse: function(response) {
-        var self = this;
+      findTotalNumberFromRemoteResponse(response) {
+        const self = this;
         self.model.totalNumber = attributes.totalNumberLocator(response);
       },
 
       // Go to the specified page
-      go: function(number, callback) {
-        var self = this;
-        var model = self.model;
+      go(num, callback) {
+        const self = this;
+        const model = self.model;
 
         if (self.disabled) return;
 
-        var pageNumber = number;
-        pageNumber = parseInt(pageNumber);
+        const pageNumber = Number(num);
 
         if (!pageNumber || pageNumber < 1) return;
 
-        var pageSize = attributes.pageSize;
-        var totalNumber = self.getTotalNumber();
-        var totalPage = self.getTotalPage();
+        const pageSize = Number(attributes.pageSize);
+        const totalNumber = self.getTotalNumber();
+        const totalPage = self.getTotalPage();
 
         if (totalNumber > 0 && pageNumber > totalPage) return;
 
@@ -412,21 +431,15 @@
           return;
         }
 
-        var postData = {};
-        var alias = attributes.alias || {};
-        var pageSizeName = alias.pageSize ? alias.pageSize : 'pageSize';
-        var pageNumberName = alias.pageNumber ? alias.pageNumber : 'pageNumber';
+        const postData = {};
+        const alias = attributes.alias || {};
+        const pageSizeName = alias.pageSize ? alias.pageSize : 'pageSize';
+        const pageNumberName = alias.pageNumber ? alias.pageNumber : 'pageNumber';
         postData[pageSizeName] = pageSize;
         postData[pageNumberName] = pageNumber;
 
-        var ajaxParams = typeof attributes.ajax === 'function' ? attributes.ajax() : attributes.ajax;
-
-        // If the pageNumber's value starts with 0 via Ajax
-        if (ajaxParams && ajaxParams.pageNumberStartWithZero) {
-          postData[pageNumberName] = pageNumber - 1;
-        }
-
-        var formatAjaxParams = {
+        const ajaxParams = Check.isFunction(attributes.ajax) ? attributes.ajax() : attributes.ajax;
+        const formatAjaxParams = {
           type: 'get',
           cache: false,
           data: {},
@@ -440,18 +453,21 @@
 
         formatAjaxParams.url = attributes.dataSource;
         formatAjaxParams.success = function(response) {
+
           try {
             self.model.originalResponse = response;
+            self.model.locatorOptions = attributes.locatorOptions ? self.filterOptionsWithLocatorOptions(response) : {};
+
             if (self.isDynamicTotalNumber) {
               self.findTotalNumberFromRemoteResponse(response);
             } else {
               self.model.totalNumber = attributes.totalNumber;
             }
 
-            var finalData = self.filterDataWithLocator(response);
+            const finalData = self.filterDataWithLocator(response);
             render(finalData);
           } catch (e) {
-            if(typeof attributes.onError === 'function') {
+            if (Check.isFunction(attributes.onError)) {
               attributes.onError(e, 'ajaxSuccessHandlerError');
             } else {
               throw e;
@@ -475,7 +491,7 @@
           if (self.callHook('beforePaging', pageNumber) === false) return false;
 
           // Pagination direction
-          model.direction = typeof model.pageNumber === 'undefined' ? 0 : (pageNumber > model.pageNumber ? 1 : -1);
+          model.direction = !Check.isDefined(model.pageNumber) ? 0 : (pageNumber > model.pageNumber ? 1 : -1);
 
           model.pageNumber = pageNumber;
 
@@ -490,11 +506,10 @@
           container.data('pagination').model = model;
 
           // format result data before callback invoked
-          if (attributes.formatResult) {
-            var cloneData = $.extend(true, [], data);
-            if (!Helpers.isArray(data = attributes.formatResult(cloneData))) {
-              data = cloneData;
-            }
+          if (Check.isFunction(attributes.formatResult)) {
+            const cloneData = $.extend(true, [], data);
+            const formattedData = attributes.formatResult(cloneData);
+            data = Check.isArray(formattedData) ? formattedData : cloneData;
           }
 
           container.data('pagination').currentPageData = data;
@@ -503,26 +518,27 @@
 
           self.callHook('afterPaging', pageNumber);
 
-          if (pageNumber == 1) {
+          if (pageNumber === 1) {
             self.callHook('afterIsFirstPage');
-          } else if (pageNumber == self.getTotalPage()) {
+          } else if (pageNumber === self.getTotalPage()) {
             self.callHook('afterIsLastPage');
           }
         }
       },
 
-      doCallback: function(data, customCallback) {
-        var self = this;
-        var model = self.model;
+      doCallback(data, customCallback) {
+        const self = this;
+        const model = self.model;
+        const locatorOptions = model.locatorOptions || {};
 
-        if (typeof customCallback === 'function') {
-          customCallback(data, model);
-        } else if (typeof attributes.callback === 'function') {
-          attributes.callback(data, model);
+        if (Check.isFunction(customCallback)) {
+          customCallback(data, model, locatorOptions);
+        } else if (Check.isFunction(attributes.callback)) {
+          attributes.callback(data, model, locatorOptions);
         }
       },
 
-      destroy: function() {
+      destroy() {
         if (this.callHook('beforeDestroy') === false) return;
 
         this.model.el.remove();
@@ -534,17 +550,17 @@
         this.callHook('afterDestroy');
       },
 
-      previous: function(callback) {
+      previous(callback) {
         this.go(this.model.pageNumber - 1, callback);
       },
 
-      next: function(callback) {
+      next(callback) {
         this.go(this.model.pageNumber + 1, callback);
       },
 
-      disable: function() {
-        var self = this;
-        var source = self.isAsync ? 'async' : 'sync';
+      disable() {
+        const self = this;
+        const source = self.isAsync ? 'async' : 'sync';
 
         if (self.callHook('beforeDisable', source) === false) return;
 
@@ -554,9 +570,9 @@
         self.callHook('afterDisable', source);
       },
 
-      enable: function() {
-        var self = this;
-        var source = self.isAsync ? 'async' : 'sync';
+      enable() {
+        const self = this;
+        const source = self.isAsync ? 'async' : 'sync';
 
         if (self.callHook('beforeEnable', source) === false) return;
 
@@ -566,20 +582,20 @@
         self.callHook('afterEnable', source);
       },
 
-      refresh: function(callback) {
+      refresh(callback) {
         this.go(this.model.pageNumber, callback);
       },
 
-      show: function() {
-        var self = this;
+      show() {
+        const self = this;
 
         if (self.model.el.is(':visible')) return;
 
         self.model.el.show();
       },
 
-      hide: function() {
-        var self = this;
+      hide() {
+        const self = this;
 
         if (!self.model.el.is(':visible')) return;
 
@@ -587,12 +603,12 @@
       },
 
       // Replace variables for template string
-      replaceVariables: function(template, variables) {
-        var formattedString;
+      replaceVariables(template, variables) {
+        let formattedString;
 
-        for (var key in variables) {
-          var value = variables[key];
-          var regexp = new RegExp('<%=\\s*' + key + '\\s*%>', 'img');
+        for (let key in variables) {
+          const value = variables[key];
+          const regexp = new RegExp(`<%=\\s*${key}\\s*%>`, 'img');
 
           formattedString = (formattedString || template).replace(regexp, value);
         }
@@ -600,31 +616,51 @@
         return formattedString;
       },
 
-      getPagingData: function(number) {
-        var pageSize = attributes.pageSize;
-        var dataSource = attributes.dataSource;
-        var totalNumber = this.getTotalNumber();
+      getPagingData(num) {
+        const pageSize = Number(attributes.pageSize);
+        const dataSource = attributes.dataSource;
+        const totalNumber = this.getTotalNumber();
 
-        var start = pageSize * (number - 1) + 1;
-        var end = Math.min(number * pageSize, totalNumber);
+        if (pageSize === -1) {
+          return dataSource.slice(0, totalNumber);
+        }
+
+        const start = pageSize * (num - 1) + 1;
+        const end = Math.min(num * pageSize, totalNumber);
 
         return dataSource.slice(start - 1, end);
       },
 
-      getTotalNumber: function() {
-        return this.model.totalNumber || attributes.totalNumber || 0;
+      getTotalNumber() {
+        const totalNumber = Number(
+          Check.isDefined(this.model.totalNumber)
+            ? this.model.totalNumber
+            : (Check.isDefined(attributes.totalNumber) ? attributes.totalNumber : 0)
+        );
+
+        return Number.isFinite(totalNumber) ? totalNumber : 0;
       },
 
-      getTotalPage: function() {
-        return Math.ceil(this.getTotalNumber() / attributes.pageSize);
+      getTotalPage() {
+        const pageSize = Number(attributes.pageSize);
+
+        if (pageSize === -1) {
+          return 1;
+        }
+
+        if (!Number.isFinite(pageSize) || pageSize < 1) {
+          return 0;
+        }
+
+        return Math.ceil(this.getTotalNumber() / pageSize);
       },
 
-      getLocator: function(locator) {
-        var result;
+      getLocator(locator) {
+        let result;
 
-        if (typeof locator === 'string') {
+        if (Check.isString(locator)) {
           result = locator;
-        } else if (typeof locator === 'function') {
+        } else if (Check.isFunction(locator)) {
           result = locator();
         } else {
           throwError('"locator" is incorrect. Expect string or function type.');
@@ -634,46 +670,61 @@
       },
 
       // Filter data with "locator"
-      filterDataWithLocator: function(dataSource) {
-        var locator = this.getLocator(attributes.locator);
-        var filteredData;
+      filterDataWithLocator(dataSource) {
+        const locator = this.getLocator(attributes.locator);
+        const filteredData = this.getValueByLocator(dataSource, locator);
 
         // Datasource is an Object, use "locator" to locate available data
-        if (Helpers.isObject(dataSource)) {
-          try {
-            $.each(locator.split('.'), function(index, item) {
-              filteredData = (filteredData ? filteredData : dataSource)[item];
-            });
-          }
-          catch (e) {
-            // ignore
-          }
-
-          if (!filteredData) {
-            throwError('dataSource.' + locator + ' is undefined.');
-          } else if (!Helpers.isArray(filteredData)) {
-            throwError('dataSource.' + locator + ' should be an Array.');
+        if (Check.isObject(dataSource)) {
+          if (!Check.isDefined(filteredData)) {
+            throwError(`dataSource ${locator} is undefined.`);
+          } else if (!Check.isArray(filteredData)) {
+            throwError(`dataSource ${locator} should be an Array.`);
           }
         }
 
-        return filteredData || dataSource;
+        return Check.isDefined(filteredData) ? filteredData : dataSource;
       },
 
-      parseDataSource: function(dataSource, callback) {
-        var self = this;
+      // Filter options with "locatorOptions"
+      filterOptionsWithLocatorOptions(dataSource) {
+        const locatorOptions = this.getLocator(attributes.locatorOptions);
+        const filteredOptions = this.getValueByLocator(dataSource, locatorOptions);
 
-        if (Helpers.isObject(dataSource)) {
+        return Check.isDefined(filteredOptions) ? filteredOptions : {};
+      },
+
+      getValueByLocator(dataSource, locator) {
+
+        const parts = locator.split('.');
+        let value = dataSource;
+
+        for (const part of parts) {
+          if (value === undefined || value === null) {
+            return undefined;
+          }
+
+          value = value[part];
+        }
+
+        return value;
+      },
+
+      parseDataSource(dataSource, callback) {
+        const self = this;
+
+        if (Check.isObject(dataSource)) {
           callback(attributes.dataSource = self.filterDataWithLocator(dataSource));
-        } else if (Helpers.isArray(dataSource)) {
+        } else if (Check.isArray(dataSource)) {
           callback(attributes.dataSource = dataSource);
-        } else if (typeof dataSource === 'function') {
-          attributes.dataSource(function(data) {
-            if (!Helpers.isArray(data)) {
+        } else if (Check.isFunction(dataSource)) {
+          attributes.dataSource((data) => {
+            if (!Check.isArray(data)) {
               throwError('The parameter of "done" Function should be an Array.');
             }
             self.parseDataSource.call(self, data, callback);
           });
-        } else if (typeof dataSource === 'string') {
+        } else if (Check.isString(dataSource)) {
           if (/^https?|file:/.test(dataSource)) {
             attributes.ajaxDataType = 'jsonp';
           }
@@ -683,21 +734,21 @@
         }
       },
 
-      callHook: function(hook) {
-        var paginationData = container.data('pagination') || {};
-        var result;
+      callHook(hook) {
+        const paginationData = container.data('pagination') || {};
+        let result;
 
-        var args = Array.prototype.slice.apply(arguments);
+        const args = Array.prototype.slice.apply(arguments);
         args.shift();
 
-        if (attributes[hook] && typeof attributes[hook] === 'function') {
+        if (attributes[hook] && Check.isFunction(attributes[hook])) {
           if (attributes[hook].apply(global, args) === false) {
             result = false;
           }
         }
 
         if (paginationData.hooks && paginationData.hooks[hook]) {
-          $.each(paginationData.hooks[hook], function(index, item) {
+          $.each(paginationData.hooks[hook], (index, item) => {
             if (item.apply(global, args) === false) {
               result = false;
             }
@@ -707,29 +758,23 @@
         return result !== false;
       },
 
-      observer: function() {
-        var self = this;
-        var el = self.model.el;
+      observer() {
+        const self = this;
+        const el = self.model.el;
 
         // Go to specified page number
-        container.on(eventPrefix + 'go', function(event, pageNumber, done) {
-          if (typeof pageNumber === 'string') {
-            pageNumber = parseInt(pageNumber.trim());
-          }
+        container.on(`${eventPrefix}go`, (event, pageNumber, done) => {
+          pageNumber = Check.isString(pageNumber) ? Number(pageNumber.trim()) : Number(pageNumber);
 
-          if (!pageNumber) return;
-
-          if (typeof pageNumber !== 'number') {
-            throwError('"pageNumber" is incorrect. (Number)');
-          }
+          if (!Number.isInteger(pageNumber) || pageNumber < 1) return;
 
           self.go(pageNumber, done);
         });
 
         // Page number button click listener
-        el.on('click', '.J-paginationjs-page', function(event) {
-          var current = $(event.currentTarget);
-          var pageNumber = current.attr('data-num').trim();
+        el.on('click', '.J-paginationjs-page', (event) => {
+          const current = $(event.currentTarget);
+          const pageNumber = current.attr('data-num').trim();
 
           if (!pageNumber || current.hasClass(attributes.disableClassName) || current.hasClass(attributes.activeClassName)) return;
 
@@ -743,9 +788,9 @@
         });
 
         // Previous button click listener
-        el.on('click', '.J-paginationjs-previous', function(event) {
-          var current = $(event.currentTarget);
-          var pageNumber = current.attr('data-num').trim();
+        el.on('click', '.J-paginationjs-previous', (event) => {
+          const current = $(event.currentTarget);
+          const pageNumber = current.attr('data-num').trim();
 
           if (!pageNumber || current.hasClass(attributes.disableClassName)) return;
 
@@ -759,9 +804,9 @@
         });
 
         // Next button click listener
-        el.on('click', '.J-paginationjs-next', function(event) {
-          var current = $(event.currentTarget);
-          var pageNumber = current.attr('data-num').trim();
+        el.on('click', '.J-paginationjs-next', (event) => {
+          const current = $(event.currentTarget);
+          const pageNumber = current.attr('data-num').trim();
 
           if (!pageNumber || current.hasClass(attributes.disableClassName)) return;
 
@@ -775,8 +820,8 @@
         });
 
         // Go button click listener
-        el.on('click', '.J-paginationjs-go-button', function(event) {
-          var pageNumber = $('.J-paginationjs-go-pagenumber', el).val();
+        el.on('click', '.J-paginationjs-go-button', (event) => {
+          const pageNumber = $('.J-paginationjs-go-pagenumber', el).val();
 
           if (self.callHook('beforeGoButtonOnClick', event, pageNumber) === false) return false;
 
@@ -785,10 +830,10 @@
           self.callHook('afterGoButtonOnClick', event, pageNumber);
         });
 
-        // go input enter keyup listener
-        el.on('keyup', '.J-paginationjs-go-pagenumber', function(event) {
+        // Go input enter keyup listener
+        el.on('keyup', '.J-paginationjs-go-pagenumber', (event) => {
           if (event.which === 13) {
-            var pageNumber = $(event.currentTarget).val();
+            const pageNumber = $(event.currentTarget).val();
 
             if (self.callHook('beforeGoInputOnEnter', event, pageNumber) === false) return false;
 
@@ -801,12 +846,13 @@
           }
         });
 
-        el.on('change', '.J-paginationjs-size-select', function(event) {
-          var current = $(event.currentTarget);
-          var size = parseInt(current.val());
-          var currentPage = self.model.pageNumber || attributes.pageNumber;
+        // Size change
+        el.on('change', '.J-paginationjs-size-select', (event) => {
+          const current = $(event.currentTarget);
+          const size = Number(current.val());
+          let currentPage = Number(self.model.pageNumber) || Number(attributes.pageNumber);
 
-          if (typeof size !== 'number') return;
+          if (!Number.isFinite(size)) return;
 
           if (self.callHook('beforeSizeSelectorChange', event, size) === false) return false;
 
@@ -824,56 +870,56 @@
         });
 
         // Previous page
-        container.on(eventPrefix + 'previous', function(event, done) {
+        container.on(`${eventPrefix}previous`, (event, done) => {
           self.previous(done);
         });
 
         // Next page
-        container.on(eventPrefix + 'next', function(event, done) {
+        container.on(`${eventPrefix}next`, (event, done) => {
           self.next(done);
         });
 
         // Disable
-        container.on(eventPrefix + 'disable', function() {
+        container.on(`${eventPrefix}disable`, () => {
           self.disable();
         });
 
         // Enable
-        container.on(eventPrefix + 'enable', function() {
+        container.on(`${eventPrefix}enable`, () => {
           self.enable();
         });
 
         // Refresh
-        container.on(eventPrefix + 'refresh', function(event, done) {
+        container.on(`${eventPrefix}refresh`, (event, done) => {
           self.refresh(done);
         });
 
         // Show
-        container.on(eventPrefix + 'show', function() {
+        container.on(`${eventPrefix}show`, () => {
           self.show();
         });
 
         // Hide
-        container.on(eventPrefix + 'hide', function() {
+        container.on(`${eventPrefix}hide`, () => {
           self.hide();
         });
 
         // Destroy
-        container.on(eventPrefix + 'destroy', function() {
+        container.on(`${eventPrefix}destroy`, () => {
           self.destroy();
         });
 
         // Whether to load the default page
-        var validTotalPage = Math.max(self.getTotalPage(), 1)
-        var defaultPageNumber = attributes.pageNumber;
-        
+        const validTotalPage = Math.max(self.getTotalPage(), 1);
+        let defaultPageNumber = Number(attributes.pageNumber);
+
         // Default pageNumber should be 1 when totalNumber is dynamic
         if (self.isDynamicTotalNumber) {
           if (attributes.resetPageNumberOnInit) defaultPageNumber = 1;
         }
 
         if (attributes.triggerPagingOnInit) {
-          container.trigger(eventPrefix + 'go', Math.min(defaultPageNumber, validTotalPage));
+          container.trigger(`${eventPrefix}go`, Math.min(defaultPageNumber, validTotalPage));
         }
       }
     };
@@ -881,13 +927,13 @@
     // Pagination has been initialized
     if (container.data('pagination') && container.data('pagination').initialized === true) {
       // Handle events
-      if (isNumeric(options)) {
+      if (Check.isNumeric(options)) {
         // eg: container.pagination(5)
-        container.trigger.call(this, eventPrefix + 'go', options, arguments[1]);
+        container.trigger.call(this, `${eventPrefix}go`, options, arguments[1]);
         return this;
-      } else if (typeof options === 'string') {
-        var args = Array.prototype.slice.apply(arguments);
-          args[0] = eventPrefix + args[0];
+      } else if (Check.isString(options)) {
+        let args = Array.prototype.slice.apply(arguments);
+        args[0] = eventPrefix + args[0];
 
         switch (options) {
           case 'previous':
@@ -909,7 +955,13 @@
               return container.data('pagination').attributes.pageNumber;
             }
           case 'getTotalPage':
-            return Math.ceil(container.data('pagination').model.totalNumber / container.data('pagination').model.pageSize);
+            const model = container.data('pagination').model;
+            const pageSize = Number(model.pageSize);
+
+            if (pageSize === -1) return 1;
+            if (!Number.isFinite(pageSize) || pageSize < 1) return 0;
+
+            return Math.ceil(Number(model.totalNumber || 0) / pageSize);
           case 'getSelectedPageData':
           case 'getCurrentPageData':
             return container.data('pagination').currentPageData;
@@ -917,7 +969,7 @@
           case 'isDisabled':
             return container.data('pagination').model.disabled === true;
           default:
-            throwError('Unknown action: ' + options);
+            throwError(`Unknown action: ${options}`);
         }
         return this;
       } else {
@@ -925,7 +977,7 @@
         uninstallPlugin(container);
       }
     } else {
-      if (!Helpers.isObject(options)) throwError('Illegal options');
+      if (!Check.isObject(options)) throwError('Illegal options');
     }
 
     // Check parameters
@@ -946,8 +998,11 @@
     // String | Function
     //locator: 'data',
 
+    // String | Function
+    //locatorOptions: 'options',
+
     // Function
-    //totalNumberLocator: function() {},
+    //totalNumberLocator() {},
 
     // Total number of data items
     totalNumber: 0,
@@ -1050,7 +1105,8 @@
     hideLastOnEllipsisShow: false,
 
     // Customize item's innerHTML
-    callback: function() {}
+    callback() {
+    }
   };
 
   // Hook register
@@ -1063,8 +1119,8 @@
       throwError('callback should be a function.');
     }
 
-    var container = $(this);
-    var paginationData = container.data('pagination');
+    const container = $(this);
+    let paginationData = container.data('pagination');
 
     if (!paginationData) {
       container.data('pagination', {});
@@ -1085,10 +1141,10 @@
       throwError('Requires two parameters.');
     }
 
-    var container;
+    let container;
 
     // 'selector' is a jQuery object
-    if (typeof selector !== 'string' && selector instanceof jQuery) {
+    if (!Check.isString(selector) && selector instanceof jQuery) {
       container = selector;
     } else {
       container = $(selector);
@@ -1105,11 +1161,9 @@
   // helpers
   // ============================================================
 
-  var Helpers = {};
-
   // Throw error
   function throwError(content) {
-    throw new Error('Pagination: ' + content);
+    throw new Error(`Pagination: ${content}`);
   }
 
   // Check parameters
@@ -1118,42 +1172,46 @@
       throwError('"dataSource" is required.');
     }
 
-    if (typeof args.dataSource === 'string') {
-      if (args.totalNumberLocator === undefined) {
-        if (args.totalNumber === undefined) {
+    if (Check.isString(args.dataSource)) {
+      if (!Check.isDefined(args.totalNumberLocator)) {
+        if (!Check.isDefined(args.totalNumber)) {
           throwError('"totalNumber" is required.');
-        } else if (!isNumeric(args.totalNumber)) {
-          throwError('"totalNumber" is incorrect. Expect numberic type');
+        } else if (!Check.isNumeric(args.totalNumber)) {
+          throwError('"totalNumber" is incorrect. Expect numeric type');
         }
       } else {
-        if (typeof args.totalNumberLocator !== 'function') {
+        if (!Check.isFunction(args.totalNumberLocator)) {
           throwError('"totalNumberLocator" should be a Function.');
         }
       }
-    } else if (Helpers.isObject(args.dataSource)) {
-      if (typeof args.locator === 'undefined') {
+    } else if (Check.isObject(args.dataSource)) {
+      if (!Check.isDefined(args.locator)) {
         throwError('"dataSource" is an Object, please specify a "locator".');
-      } else if (typeof args.locator !== 'string' && typeof args.locator !== 'function') {
-        throwError('' + args.locator + ' is incorrect. Expect string or function type');
+      } else if (!Check.isString(args.locator) && !Check.isFunction(args.locator)) {
+        throwError(`${args.locator} is incorrect. Expect string or function type`);
       }
     }
 
-    if (args.formatResult !== undefined && typeof args.formatResult !== 'function') {
+    if (Check.isDefined(args.locatorOptions) && !Check.isString(args.locatorOptions) && !Check.isFunction(args.locatorOptions)) {
+      throwError(`${args.locatorOptions} is incorrect. Expect string or function type`);
+    }
+
+    if (Check.isDefined(args.formatResult) && !Check.isFunction(args.formatResult)) {
       throwError('"formatResult" should be a Function.');
     }
 
-    if (args.onError !== undefined && typeof args.onError !== 'function') {
+    if (Check.isDefined(args.onError) && !Check.isFunction(args.onError)) {
       throwError('"onError" should be a Function.');
     }
   }
 
   // uninstall plugin
   function uninstallPlugin(target) {
-    var events = ['go', 'previous', 'next', 'disable', 'enable', 'refresh', 'show', 'hide', 'destroy'];
+    const events = ['go', 'previous', 'next', 'disable', 'enable', 'refresh', 'show', 'hide', 'destroy'];
 
     // off all events
-    $.each(events, function(index, value) {
-      target.off(eventPrefix + value);
+    $.each(events, (index, value) => {
+      target.off(`${eventPrefix}${value}`);
     });
 
     // reset pagination data
@@ -1163,24 +1221,7 @@
     $('.paginationjs', target).remove();
   }
 
-  // Object type detection
-  function getObjectType(object, tmp) {
-    return ( (tmp = typeof(object)) == "object" ? object == null && "null" || Object.prototype.toString.call(object).slice(8, -1) : tmp ).toLowerCase();
-  }
-
-  function isNumeric(n) {
-    return !isNaN(parseFloat(n)) && isFinite(n);
-  }
-
-  $.each(['Object', 'Array', 'String'], function(index, name) {
-    Helpers['is' + name] = function(object) {
-      return getObjectType(object) === name.toLowerCase();
-    };
-  });
-
-  /*
-   * export via AMD or CommonJS
-   * */
+  /*! Export via AMD or CommonJS */
   if (typeof define === 'function' && define.amd) {
     define(function() {
       return $;
