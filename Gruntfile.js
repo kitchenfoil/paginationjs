@@ -17,7 +17,7 @@
       main: {
         options: {
           sourceMap: true,
-          sourceMapName: 'dist/pagination.min.map',
+          sourceMapName: 'dist/pagination.min.js.map',
           sourceMapIn: undefined
         },
         files: [
@@ -31,7 +31,7 @@
       kf: {
         options: {
           sourceMap: true,
-          sourceMapName: 'dist/pagination.kf.min.map',
+          sourceMapName: 'dist/pagination.kf.min.js.map',
           sourceMapIn: undefined
         },
         files: [
