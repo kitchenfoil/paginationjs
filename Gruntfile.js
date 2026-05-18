@@ -5,20 +5,39 @@
     uglify: {
       options: {
         banner: '/*\n' +
-        ' * pagination.js <%= pkg.version %>\n' +
-        ' * <%= pkg.description %>\n' +
-        ' * <%= pkg.repository.url %>\n\n' +
-        ' * Homepage: <%= pkg.homepage %>\n' +
-        ' *\n' +
-        ' * Copyright 2014-2100, <%= pkg.author %>\n' +
-        ' * Released under the <%= pkg.license %> license.\n' +
-        '*/\n'
+          ' * pagination.js <%= pkg.version %>\n' +
+          ' * <%= pkg.description %>\n' +
+          ' * <%= pkg.repository.url %>\n\n' +
+          ' * Homepage: <%= pkg.homepage %>\n' +
+          ' *\n' +
+          ' * Copyright 2014-2100, <%= pkg.author %>\n' +
+          ' * Released under the <%= pkg.license %> license.\n' +
+          '*/\n'
       },
       main: {
+        options: {
+          sourceMap: true,
+          sourceMapName: 'dist/pagination.min.map',
+          sourceMapIn: undefined
+        },
         files: [
           {
             src: ['src/pagination.js'],
             dest: 'dist/pagination.min.js'
+          }
+        ]
+      },
+
+      kf: {
+        options: {
+          sourceMap: true,
+          sourceMapName: 'dist/pagination.kf.min.map',
+          sourceMapIn: undefined
+        },
+        files: [
+          {
+            src: ['src/pagination.js'],
+            dest: 'dist/pagination.kf.min.js'
           }
         ]
       }
@@ -30,6 +49,10 @@
           {
             src: 'src/pagination.js',
             dest: 'dist/pagination.js'
+          },
+          {
+            src: 'src/pagination.js',
+            dest: 'dist/pagination.kf.js'
           },
           {
             src: 'src/pagination.less',

@@ -1,5 +1,3 @@
-// noinspection JSUnresolvedReference
-
 /*
  * pagination.js 3.0.0
  * A jQuery plugin to provide simple yet fully customizable pagination.
@@ -13,7 +11,13 @@
  * Released under the MIT license.
  */
 
-// noinspection ThisExpressionReferencesGlobalObjectJS
+/*
+ * Fork changes:
+ * - Adds locatorOptions, allowing extra response data to be passed as the third
+ *   callback argument: callback(data, pagination, locatorOptions).
+ * - Supports pageSize === -1 as a project convention for "show all" when using
+ *   local array data.
+ */
 (function(global, $) {
 
   if (typeof $ === 'undefined') {
@@ -456,6 +460,8 @@
 
           try {
             self.model.originalResponse = response;
+            // Resolve optional response metadata separately from the paged data.
+            // This is passed to callback as the third argument.
             self.model.locatorOptions = attributes.locatorOptions ? self.filterOptionsWithLocatorOptions(response) : {};
 
             if (self.isDynamicTotalNumber) {
@@ -621,6 +627,7 @@
         const dataSource = attributes.dataSource;
         const totalNumber = this.getTotalNumber();
 
+        // Project convention: pageSize -1 returns the full local data set.
         if (pageSize === -1) {
           return dataSource.slice(0, totalNumber);
         }
@@ -644,6 +651,7 @@
       getTotalPage() {
         const pageSize = Number(attributes.pageSize);
 
+        // Project convention: pageSize -1 means "show all" as a single page.
         if (pageSize === -1) {
           return 1;
         }
@@ -686,7 +694,7 @@
         return Check.isDefined(filteredData) ? filteredData : dataSource;
       },
 
-      // Filter options with "locatorOptions"
+      // Resolve extra option/filter metadata from the response using "locatorOptions".
       filterOptionsWithLocatorOptions(dataSource) {
         const locatorOptions = this.getLocator(attributes.locatorOptions);
         const filteredOptions = this.getValueByLocator(dataSource, locatorOptions);
@@ -694,6 +702,7 @@
         return Check.isDefined(filteredOptions) ? filteredOptions : {};
       },
 
+      // Resolve dot-notated paths such as "data.items" from an object response.
       getValueByLocator(dataSource, locator) {
 
         const parts = locator.split('.');
@@ -999,6 +1008,8 @@
     //locator: 'data',
 
     // String | Function
+    // Optional response path used to extract additional option/filter metadata.
+    // The resolved value is passed to callback as the third argument.
     //locatorOptions: 'options',
 
     // Function
@@ -1104,7 +1115,8 @@
 
     hideLastOnEllipsisShow: false,
 
-    // Customize item's innerHTML
+    // Customize rendered page contents.
+    // callback(data, pagination, locatorOptions)
     callback() {
     }
   };
